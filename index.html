@@ -36,7 +36,7 @@ input[type=range]{accent-color:var(--ink)}
 #clock{font-variant-numeric:tabular-nums;font-size:20px;font-weight:600;min-width:150px;padding:0 6px}
 #clock small{font-size:13px;color:var(--mute);font-weight:400;margin-left:8px}
 .f{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
-.z input{width:72px}
+.z input{width:96px}.hsr .z{flex:none}
 .rec{border-color:var(--acc);color:var(--acc);font-weight:600}
 .rec i{width:10px;height:10px;border-radius:50%;background:var(--acc)}
 .arr{display:flex;overflow-y:auto;overflow-x:hidden;position:relative}
@@ -246,14 +246,14 @@ dialog{max-height:92dvh;overflow:auto}
     <button id="snap" class="on" aria-pressed="true">격자 맞춤</button>
     <div class="seg mode" role="group" aria-label="재생 모드"><button id="mPat" aria-pressed="true" title="지금 패턴만 반복 재생">PAT</button><button id="mSong" aria-pressed="false" title="플레이리스트 전체 재생">SONG</button></div>
     <select id="tpat" aria-label="지금 패턴" title="지금 편집·재생할 패턴"></select><button id="tpnew" title="새 패턴 만들기" aria-label="새 패턴 만들기">+</button>
-    <button id="wRack" title="채널 랙 열기/닫기">채널 랙</button><button id="wPR" title="피아노롤 열기/닫기">피아노롤</button><button id="export" class="pri">Export</button>
-    <label class="f z" title="타임라인 확대 (⌘+휠)"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.2 9.2 13 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="zoom" type="range" min="1.4" max="6.7" step="0.01" aria-label="타임라인 확대"></label>
+    <button id="wRack" title="채널 랙 열기/닫기">채널 랙</button><button id="wPR" title="피아노롤 열기/닫기">피아노롤</button><label class="btn" id="hopen" title=".music 프로젝트 파일 불러오기">불러오기<input id="pfile2" type="file" accept=".music" hidden></label><button id="export" class="pri">Export</button>
+    
   </div>
 </header>
 
 <main class="arr" id="arr"><div class="heads" id="heads"></div><div class="cvw" id="cvw"><canvas id="cv"></canvas></div></main>
 
-<div class="hsr"><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span id="saved" class="sv"></span><button id="psave" title="패턴·트랙·샘플을 모두 담은 .music 파일로 저장">프로젝트 저장</button><label class="btn" id="popen" title=".music 프로젝트 파일 열기">프로젝트 열기<input id="pfile" type="file" accept=".music" hidden></label><button id="reset" title="저장된 작업을 지우고 처음부터">새로 시작</button></div>
+<div class="hsr"><label class="f z" title="타임라인 확대 (⌘+휠)"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.2 9.2 13 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="zoom" type="range" min="1.4" max="6.7" step="0.01" aria-label="타임라인 확대"></label><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span id="saved" class="sv"></span><button id="psave" title="패턴·트랙·샘플을 모두 담은 .music 파일로 저장">프로젝트 저장</button><label class="btn" id="popen" title=".music 프로젝트 파일 불러오기">프로젝트 불러오기<input id="pfile" type="file" accept=".music" hidden></label><button id="reset" title="저장된 작업을 지우고 처음부터">새로 시작</button></div>
 
 <div class="libbg" id="libbg"></div>
 <section class="lib">
@@ -1775,7 +1775,7 @@ async function openProjectFile(f){let R;try{R=unpackProject(await f.arrayBuffer(
     for(const m of R.P.samples){const a=R.aud[m.id];if(a)await idb('audio','readwrite',st=>st.put(a,m.id))}await idb('kv','readwrite',st=>st.put(JSON.stringify(R.P),'project'));
     try{sessionStorage.setItem('music-opened',f.name)}catch(e){}location.reload()})}
 $('#psave').onclick=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');saveProjectFile(`music-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`)};
-$('#pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openProjectFile(f)};
+for(const id of['#pfile','#pfile2'])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openProjectFile(f)};
 async function restore(){const j=await idb('kv','readonly',st=>st.get('project'));if(!j)return false;const P=JSON.parse(j);
   for(const m of P.samples){const a=await idb('audio','readonly',st=>st.get(m.id));if(!a||!a.ch.length)continue;const b=ctx.createBuffer(a.ch.length,a.ch[0].length,a.sr);a.ch.forEach((d,i)=>b.copyToChannel(d,i));
     const so={vol:m.vol??undefined,root:m.root??undefined,shot:m.shot??undefined,kit:m.kit||null,chop:m.chop||null,id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.eq=m.eq||null;so.flt=m.flt||null;so.buf=(Math.abs(so.k-1)>1e-6||so.pitch||eqOn(so.eq)||so.flt)?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
