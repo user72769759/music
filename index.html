@@ -123,6 +123,14 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .mode{margin:0}.mode button{height:32px;font-weight:600;font-size:13px}#tpat{max-width:96px;text-overflow:ellipsis}#tpnew{width:36px;padding:0;justify-content:center;font-size:18px;margin-left:-4px}
 .chop.front{z-index:7}.chop.back{z-index:6;box-shadow:0 10px 30px #0004}.chop.back .wh,.chop.back .ch-h{opacity:.7}
 #dpr .seg button:disabled{opacity:.4;cursor:default}
+.chl{display:grid;gap:8px;margin:8px 0 14px;max-height:34vh;overflow:auto}
+.chi{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--btn)}
+.chi b{font-size:15px}.chi .cht{font-variant-numeric:tabular-nums;font-size:14px;letter-spacing:.02em;grid-column:1}.chi .meta{grid-column:1}.chi .cha{grid-row:1/span 3;grid-column:2;display:flex;gap:6px;align-items:center}
+@media(max-width:700px){.chi{grid-template-columns:1fr}.chi .cha{grid-row:auto;grid-column:1;justify-content:flex-start}.chi .cha .pri{flex:1}}
+.chi.cur{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#chtext,#chname{width:100%;height:46px;font-size:18px;padding:0 12px;letter-spacing:.03em;border:1px solid var(--line);border-radius:10px;background:var(--btn);color:var(--ink);font-family:inherit}#chname{height:40px;font-size:15px;letter-spacing:0}#chat{height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--btn);color:var(--ink);font:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin:8px 0}.chips span{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;background:var(--lane)}.chips span b{margin-right:6px}.chips span.bad{border-color:var(--acc);color:var(--acc)}
+#dpr .mk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .barsin{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--btn);overflow:hidden}.barsin button{border:0;border-radius:0;height:34px;min-width:30px;padding:0 8px;background:none}.prsx{width:100%;margin:6px 0 0}.barsin button{font-size:16px}.barsin input{width:54px;height:34px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;text-align:center;font-weight:600;background:none;-moz-appearance:textfield}.barsin input::-webkit-inner-spin-button{display:none}.barsin>span{padding:0 10px 0 6px;color:var(--mute);font-size:13px}
 .rack{inset:64px auto auto 210px;width:min(1040px,calc(100vw - 220px));max-height:62vh;margin:0}
 .wh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;cursor:move;padding:0 40px 10px 0;border-bottom:1px solid var(--line);margin-bottom:8px;position:relative}.wh>b{font-size:16px}.wh #rclose{position:absolute;top:0;right:0}
@@ -352,6 +360,25 @@ dialog{max-height:92dvh;overflow:auto}
   <div class="row"><button id="synplay">들어보기</button><span class="meta">피아노롤이나 채널 랙에서 찍으면 이 소리로 나요</span></div>
   <div class="act"><button id="synok" class="pri">완료</button></div>
 </dialog>
+<dialog id="dchord" class="wide" aria-label="코드 진행">
+  <div class="ch-h"><h3>코드 진행 <span class="meta" id="chfor"></span></h3><button id="chx" class="tb x" aria-label="닫기" title="닫기">×</button></div>
+  <p class="sub">저장해 둔 진행의 <b>찍기</b>를 누르면 지금 피아노롤 채널에 그대로 찍혀요. 찍힌 음표는 골라진 상태라 바로 옮기거나 지울 수 있어요.</p>
+  <div class="row tight"><label class="f">시작 마디 <input id="chat" type="number" min="1" max="128" value="1" style="width:64px"></label>
+    <label class="f">조 옮기기 <select id="chkey"></select></label>
+    <label class="f"><input type="checkbox" id="chclear"> 이 채널의 그 구간 음표를 지우고 찍기</label></div>
+  <div class="chl" id="chlist"></div>
+  <div class="syh">새 코드 진행 저장</div>
+  <div class="row tight"><input id="chname" placeholder="이름 (예: 후렴 진행)" style="flex:1;min-width:160px"></div>
+  <input id="chtext" placeholder="코드를 띄어서 입력 · 예: Am F C G   또는   Dm7 G7 Cmaj7*2" autocomplete="off" spellcheck="false">
+  <div class="chips" id="chchips"></div>
+  <div class="row tight"><label class="f">코드 하나 길이 <select id="chlen"><option value="2">2박</option><option value="4" selected>1마디</option><option value="8">2마디</option></select></label>
+    <label class="f">높이 <select id="choct"><option value="-12">낮게</option><option value="0" selected>가운데</option><option value="12">높게</option></select></label>
+    <label class="f"><input type="checkbox" id="chsmooth" checked> 부드럽게 이어서(자리바꿈)</label>
+    <label class="f"><input type="checkbox" id="chbass" checked> 베이스음 추가</label></div>
+  <p class="sub" style="margin-top:6px">C D E F G A B = 도 레 미 파 솔 라 시 · m 단조 · 7, maj7, m7, sus4, dim, aug, add9, 9 · 슬래시 C/E · <b>*2</b>는 두 배 길이 · <b>|</b>는 띄어쓰기와 같아요</p>
+  <div class="row"><button id="chplay">들어보기</button><span class="meta">지금 채널 소리로 들려줘요</span></div>
+  <div class="act"><button id="chstamp">저장 안 하고 찍기</button><button id="chsave" class="pri">저장</button></div>
+</dialog>
 <dialog id="dfx" class="wide" aria-label="효과음 만들기">
   <h3>효과음 만들기</h3>
   <p class="sub">지금 프로젝트 BPM에 딱 맞는 길이로 만들어요. 라이저는 끝나는 순간이 드롭, 다운리프터는 드롭 첫 박에 놓으면 돼요.</p>
@@ -394,6 +421,7 @@ dialog{max-height:92dvh;overflow:auto}
     <label class="f">길이 <span class="barsin"><button data-bd="-1" aria-label="한 마디 줄이기">−</button><input id="prbars" type="number" min="1" max="128" step="1" inputmode="numeric" aria-label="패턴 길이(마디)"><button data-bd="1" aria-label="한 마디 늘리기">+</button><span>마디</span></span></label>
     <label class="f">격자 <select id="prsnap"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option><option value="0.125">1/32</option><option value="0">자유</option></select></label>
     <div class="seg" role="group" aria-label="고른 음표"><button id="prcopy" title="복사 (⌘C)">복사</button><button id="prpaste" title="붙여넣기 (⌘V)">붙여넣기</button><button id="prdup" title="바로 뒤에 복제 (⌘D)">복제</button><button id="prdel" title="지우기 (Delete)">지우기</button></div><span id="prselinfo" class="meta"></span>
+    <button id="prchord" class="mk">코드 진행</button>
     <button id="prclear">이 채널 음표 지우기</button>
   </div>
   <div class="prw"><canvas id="prcv"></canvas></div><input id="prsx" class="prsx" type="range" min="0" max="0" step="0.25" value="0" aria-label="피아노롤 가로 이동" hidden>
@@ -960,6 +988,57 @@ $('#dsyn').addEventListener('click',e=>{const w=e.target.closest('.wvg button'),
 $('#synplay').onclick=()=>{ctx.resume();synStop();const r=SY.c.root??60,st=60/S.bpm/2;if(SY.c.syn.one){for(let i=0;i<8;i++)synNote(r,i*st,st*.5);$('#synplay').classList.add('live');setTimeout(()=>$('#synplay').classList.remove('live'),(8*st+.3)*1000);return}[0,4,7,12,7,4].forEach((d,i)=>synNote(r+d,i*st,st*.9));synNote(r,6*st,st*3);synNote(r+4,6*st,st*3);synNote(r+7,6*st,st*3);$('#synplay').classList.add('live');setTimeout(()=>$('#synplay').classList.remove('live'),(9*st+.3)*1000)};
 const synClose=()=>$('#dsyn').close();$('#synok').onclick=synClose;$('#synx').onclick=synClose;$('#dsyn').addEventListener('close',()=>{clearTimeout(syT);renderRack();if(PR){prInstUI();drawPR()}});
 $('#prsyn').onclick=()=>openSyn(prC());
+
+/* ---------- 코드 진행: 저장해 두고 눌러서 피아노롤에 찍기 (브라우저에 저장, 프로젝트를 새로 시작해도 남음) ---------- */
+const CHQ={'':[0,4,7],m:[0,3,7],dim:[0,3,6],aug:[0,4,8],sus2:[0,2,7],sus4:[0,5,7],'5':[0,7],'6':[0,4,7,9],m6:[0,3,7,9],'7':[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10],mmaj7:[0,3,7,11],
+  dim7:[0,3,6,9],m7b5:[0,3,6,10],'9':[0,4,7,10,14],maj9:[0,4,7,11,14],m9:[0,3,7,10,14],add9:[0,4,7,14],madd9:[0,3,7,14],'7sus4':[0,5,7,10],'11':[0,4,7,10,14,17],m11:[0,3,7,10,14,17],'13':[0,4,7,10,14,21]};
+const CHA={M:'',maj:'',min:'m','-':'m',M7:'maj7','Δ':'maj7','Δ7':'maj7',ma7:'maj7',min7:'m7','-7':'m7','ø':'m7b5','ø7':'m7b5','m7-5':'m7b5','°':'dim','°7':'dim7','o':'dim',o7:'dim7','+':'aug',sus:'sus4',mM7:'mmaj7',mmaj7:'mmaj7',M9:'maj9',min9:'m9',add2:'add9','2':'sus2','4':'sus4'};
+const PCN={C:0,D:2,E:4,F:5,G:7,A:9,B:11},SOL=['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
+function pcOf(s){const m=/^([A-Ga-g])([#♯b♭]*)/.exec(s);if(!m)return null;let v=PCN[m[1].toUpperCase()];for(const c of m[2])v+=c==='#'||c==='♯'?1:-1;return{pc:(v+120)%12,len:m[0].length}}
+function parseChord(tok){let t=tok.trim(),mul=1;const mm=/\*(\d+(?:\.\d+)?)$/.exec(t);if(mm){mul=+mm[1];t=t.slice(0,mm.index)}let bass=null;const si=t.lastIndexOf('/');if(si>0){const b=pcOf(t.slice(si+1));if(!b||b.len!==t.length-si-1)return null;bass=b.pc;t=t.slice(0,si)}
+  const r=pcOf(t);if(!r)return null;let q=t.slice(r.len).replace(/[()]/g,'');if(q in CHA)q=CHA[q];if(!(q in CHQ)){const q2=q.toLowerCase();if(q2 in CHQ)q=q2;else return null}return{tok,root:r.pc,q,iv:CHQ[q],bass,mul}}
+function parseProg(text){return text.split(/[\s|,]+/).filter(Boolean).map(t=>parseChord(t)||{tok:t,bad:true})}
+/* 소리 배치: 첫 코드는 기본 자리, 다음부터는 앞 코드와 가장 가깝게(자리바꿈) */
+function voiceProg(L,{oct=0,smooth=true,bass=true,key=0}={}){let prev=null;return L.map(c=>{const root=(c.root+key+120)%12;let best=null;
+  const base=[];{let r=root+60;if(r>66)r-=12;for(const i of c.iv)base.push(r+i)}
+  if(!smooth||!prev)best=base;else{let bd=1e9;const n=c.iv.length;for(let inv=0;inv<n;inv++)for(const sh of[-24,-12,0,12]){const v=base.map((m,i)=>i<inv?m+12:m).map(m=>m+sh).sort((a,b)=>a-b);if(v[0]<50||v[v.length-1]>81)continue;
+    const d=v.reduce((s,m,i)=>s+Math.abs(m-(prev[Math.min(i,prev.length-1)])),0)+Math.abs((v[0]+v[v.length-1])/2-64)*.3;if(d<bd){bd=d;best=v}}if(!best)best=base}
+  prev=best;const notes=best.map(m=>m+oct);if(bass){const b=((c.bass??c.root)+key+120)%12+36;notes.unshift(b+oct)}return notes})}
+const chSol=(c,key=0)=>c.iv.map(i=>SOL[(c.root+key+i)%12]).join(' ');
+let CHL=[];const CHKEY='music-chord-progressions';
+function chLoad(){try{CHL=JSON.parse(localStorage.getItem(CHKEY)||'null')}catch(e){CHL=null}if(!Array.isArray(CHL)){CHL=[
+  {id:1,name:'팝 기본 (1-5-6-4)',text:'C G Am F',beats:4,oct:0,smooth:true,bass:true},{id:2,name:'감성 (6-4-1-5)',text:'Am F C G',beats:4,oct:0,smooth:true,bass:true},
+  {id:3,name:'재즈 투파이브원',text:'Dm7 G7 Cmaj7*2',beats:4,oct:0,smooth:true,bass:true},{id:4,name:'로파이',text:'Fmaj7 Em7 Dm7 Cmaj7',beats:4,oct:0,smooth:true,bass:true},
+  {id:5,name:'어두운 테크노',text:'Am Am G F',beats:4,oct:-12,smooth:true,bass:false}];chSave()}}
+function chSave(){try{localStorage.setItem(CHKEY,JSON.stringify(CHL))}catch(e){toast('브라우저 저장 공간에 저장하지 못했어요')}}
+function chChips(){const L=parseProg($('#chtext').value),key=+$('#chkey').value||0;$('#chchips').innerHTML=L.length?L.map(c=>c.bad?`<span class="bad"><b>${esc(c.tok)}</b>알 수 없는 코드</span>`:`<span><b>${esc(c.tok.replace(/\*\d.*$/,''))}${c.mul!==1?` ×${c.mul}`:''}</b>${chSol(c,key)}</span>`).join(''):'<span class="meta" style="border:0;background:none">코드를 입력하면 여기에 구성음이 보여요</span>'}
+function chRender(){const key=+$('#chkey').value||0;$('#chlist').innerHTML=CHL.length?CHL.map(x=>{const L=parseProg(x.text),bars=L.reduce((s,c)=>s+(c.bad?0:c.mul*x.beats),0)/4;
+  return `<div class="chi" data-id="${x.id}"><b>${esc(x.name)}</b><div class="cht">${esc(x.text)}</div><div class="meta">${bars}마디 · 코드 ${L.filter(c=>!c.bad).length}개 · ${x.beats===2?'2박':x.beats===8?'2마디':'1마디'}씩${x.bass?' · 베이스음':''}</div>
+  <div class="cha"><button data-a="play" title="들어보기" aria-label="들어보기">▶</button><button data-a="edit">고치기</button><button data-a="stamp" class="pri">찍기</button><button data-a="del" class="pdel" style="position:static" aria-label="삭제" title="삭제">×</button></div></div>`}).join(''):'<p class="empty">저장된 코드 진행이 없어요. 아래에서 만들어 저장해 보세요.</p>'}
+function chForm(){return{name:$('#chname').value.trim(),text:$('#chtext').value.trim(),beats:+$('#chlen').value,oct:+$('#choct').value,smooth:$('#chsmooth').checked,bass:$('#chbass').checked}}
+function chEvents(x){const L=parseProg(x.text).filter(c=>!c.bad),V=voiceProg(L,{oct:x.oct,smooth:x.smooth,bass:x.bass,key:+$('#chkey').value||0});let b=0;const ev=[];L.forEach((c,i)=>{const len=x.beats*c.mul;ev.push({b,len,notes:V[i]});b+=len});return{ev,total:b}}
+let chLive=[];function chStop(){for(const o of chLive)try{o.stop()}catch(e){}chLive=[]}
+function chPlay(x){if(!PR)return;const C=prC();if(!C)return;ctx.resume();chStop();const{ev}=chEvents(x),bt=60/S.bpm,t0=ctx.currentTime+.05;for(const e of ev)for(const m of e.notes)chLive.push(...voice(ctx,master,t0+e.b*bt,e.len*bt*.95,m,.6*C.vol*1.25,C))}
+function chStamp(x){if(!PR)return;const{ev,total}=chEvents(x);if(!ev.length)return toast('찍을 코드가 없어요. 코드 이름을 확인해 주세요');const P=prP(),at=(Math.max(1,+$('#chat').value||1)-1)*4;push();
+  const need=Math.ceil((at+total)/4);if(need>P.bars){if(need>128){U.pop();return toast('128마디를 넘어서 찍을 수 없어요')}applyBars(P,need)}
+  if($('#chclear').checked)P.notes=P.notes.filter(n=>!(n.ch===PR.ch&&n.s>=at&&n.s<at+total));
+  const ids=[];for(const e of ev)for(const m of e.notes){const n={id:uid(),ch:PR.ch,p:m,s:at+e.b,l:e.len,v:.75};P.notes.push(n);ids.push(n.id)}
+  PR.sel=new Set(ids);PR.pasteAt=null;const lo=Math.min(...ev.flatMap(e=>e.notes)),hi=Math.max(...ev.flatMap(e=>e.notes));if(PR.top!=null&&(hi>PR.top||lo<PR.top-20))PR.top=Math.min(127,hi+4);PR.sx=Math.max(0,at-0);
+  prChanged();if(S.playing)restart();$('#dchord').close();toast(`"${x.name||'코드 진행'}" ${total/4}마디를 ${prC().name}에 찍었어요 · ⌘Z로 되돌리기`)}
+function openChord(){if(!PR)return;chLoad();$('#chfor').textContent='→ '+(prC()||{}).name;const ks=$('#chkey');if(!ks.options.length)ks.innerHTML=Array.from({length:13},(_,i)=>i-6).map(v=>`<option value="${v}"${v===0?' selected':''}>${v===0?'그대로':(v>0?'+':'')+v+' 반음'}</option>`).join('');
+  $('#chat').value=Math.floor((PR.sx||0)/4)+1;chRender();chChips();$('#dchord').showModal()}
+$('#prchord').onclick=openChord;
+$('#chtext').addEventListener('input',chChips);$('#chkey').addEventListener('change',()=>{chChips()});
+$('#chlist').addEventListener('click',e=>{const it=e.target.closest('.chi'),b=e.target.closest('button[data-a]');if(!it||!b)return;const x=CHL.find(y=>y.id===+it.dataset.id);if(!x)return;const a=b.dataset.a;
+  if(a==='stamp')chStamp(x);if(a==='play')chPlay(x);
+  if(a==='edit'){$('#chname').value=x.name;$('#chtext').value=x.text;$('#chlen').value=x.beats;$('#choct').value=x.oct;$('#chsmooth').checked=x.smooth;$('#chbass').checked=x.bass;$('#chsave').dataset.id=x.id;$('#chsave').textContent='고친 내용 저장';chChips();$('#chtext').focus()}
+  if(a==='del'){CHL=CHL.filter(y=>y!==x);chSave();chRender();toast(`"${x.name}" 삭제`)}});
+$('#chsave').onclick=()=>{const f=chForm(),L=parseProg(f.text);if(!L.length)return toast('코드를 입력해 주세요');const bad=L.filter(c=>c.bad);if(bad.length)return toast(`알 수 없는 코드: ${bad.map(c=>c.tok).join(', ')}`);
+  const id=+$('#chsave').dataset.id||0,x=CHL.find(y=>y.id===id);if(!f.name)f.name=L.map(c=>c.tok).slice(0,4).join(' ');
+  if(x)Object.assign(x,f);else CHL.unshift({id:Date.now(),...f});chSave();delete $('#chsave').dataset.id;$('#chsave').textContent='저장';$('#chname').value='';$('#chtext').value='';chChips();chRender();toast(`"${f.name}" 저장했어요 · 찍기를 누르면 피아노롤에 들어가요`)};
+$('#chstamp').onclick=()=>{const f=chForm(),L=parseProg(f.text);if(L.some(c=>c.bad))return toast(`알 수 없는 코드: ${L.filter(c=>c.bad).map(c=>c.tok).join(', ')}`);chStamp(f)};
+$('#chplay').onclick=()=>{const f=chForm();if(!parseProg(f.text).some(c=>!c.bad))return toast('코드를 입력해 주세요');chPlay(f)};
+const chClose=()=>$('#dchord').close();$('#chx').onclick=chClose;$('#dchord').addEventListener('close',()=>{chStop();delete $('#chsave').dataset.id;$('#chsave').textContent='저장'});
 
 /* ---------- 효과음 만들기: 라이저 · 다운리프터 · 업리프터 · 스윕 (BPM 길이에 딱 맞게) ---------- */
 const FXN={riser:'라이저',down:'다운리프터',up:'업리프터',sweep:'스윕'},FXL={riser:4,down:2,up:2,sweep:2};
