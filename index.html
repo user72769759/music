@@ -253,7 +253,7 @@ dialog{max-height:92dvh;overflow:auto}
 
 <main class="arr" id="arr"><div class="heads" id="heads"></div><div class="cvw" id="cvw"><canvas id="cv"></canvas></div></main>
 
-<div class="hsr"><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span id="saved" class="sv"></span><button id="reset" title="저장된 작업을 지우고 처음부터">새로 시작</button></div>
+<div class="hsr"><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span id="saved" class="sv"></span><button id="psave" title="패턴·트랙·샘플을 모두 담은 .music 파일로 저장">프로젝트 저장</button><label class="btn" id="popen" title=".music 프로젝트 파일 열기">프로젝트 열기<input id="pfile" type="file" accept=".music" hidden></label><button id="reset" title="저장된 작업을 지우고 처음부터">새로 시작</button></div>
 
 <div class="libbg" id="libbg"></div>
 <section class="lib">
@@ -306,6 +306,7 @@ dialog{max-height:92dvh;overflow:auto}
   <p class="sub" id="xinfo"></p>
   <label class="xo"><input type="radio" name="xf" value="wav" checked><span><b>WAV</b><small>무손실 · 32비트 float · 원본 그대로, 작업용·마스터용</small></span></label>
   <label class="xo"><input type="radio" name="xf" value="mp3"><span><b>MP3</b><small>320kbps · 최고 음질 압축, 공유·업로드용</small></span></label>
+  <label class="xo"><input type="radio" name="xf" value="proj"><span><b>프로젝트 파일 (.music)</b><small>패턴·피아노롤·채널·트랙·샘플 원본까지 전부 · 나중에 "프로젝트 열기"로 그대로 이어서 작업</small></span></label>
   <label class="f xn">파일 이름 <input id="xname" type="text" spellcheck="false"></label>
   <div class="act"><button id="xcancel">취소</button><button id="xok" class="pri">내보내기</button></div>
 </dialog>
@@ -764,7 +765,7 @@ $('#file').onchange=e=>{importFiles([...e.target.files]);e.target.value=''};
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();const it=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),dirs=it.filter(x=>x.isDirectory);
   if(dirs.length){for(const d of dirs){try{importKit(await readEntry(d),d.name)}catch(er){toast('폴더를 읽지 못했어요')}}return}if(e.dataTransfer.files.length)importFiles([...e.dataTransfer.files])});
-async function importFiles(fs){for(const f of fs){try{const b=await ctx.decodeAudioData(await f.arrayBuffer());const s=addSample(f.name.replace(/\.[^.]+$/,''),b);toast(`"${s.name}" 불러옴${s.bpm?` · 약 ${s.bpm} BPM`:''}`)}catch(e){toast(`${f.name}: 소리를 읽을 수 없는 파일이에요`)}}}
+async function importFiles(fs){const pj=fs.find(f=>/\.music$/i.test(f.name));if(pj)return openProjectFile(pj);for(const f of fs){try{const b=await ctx.decodeAudioData(await f.arrayBuffer());const s=addSample(f.name.replace(/\.[^.]+$/,''),b);toast(`"${s.name}" 불러옴${s.bpm?` · 약 ${s.bpm} BPM`:''}`)}catch(e){toast(`${f.name}: 소리를 읽을 수 없는 파일이에요`)}}}
 async function renderMix(){const end=songEnd();if(!end)throw new Error('타임라인에 클립이 없어요');const sr=ctx.sampleRate,oc=new OfflineAudioContext(2,Math.ceil(end*sr)+1,sr),m=new Map();
   for(const t of S.tracks){const n=oc.createGain();n.gain.value=audible(t)?t.vol:0;n.connect(oc.destination);m.set(t.id,n)}
   for(const c of S.clips){const n=m.get(c.tid);if(c.pid!=null){const P=S.pats[c.pid];if(P&&n){const bt=beat();playPatAt(oc,n,P,c.start,{a:c.offset/bt,z:(c.offset+c.len)/bt})}continue}const s=samples.get(c.sid);if(!n||!s)continue;const src=oc.createBufferSource();src.buffer=s.buf;src.connect(n);src.start(c.start,c.offset,c.len)}return oc.startRendering()}
@@ -778,7 +779,7 @@ $('#export').onclick=()=>{const e=songEnd();if(!e)return toast('타임라인에 
   $('#xinfo').textContent=`맨 앞부터 마지막 클립 끝까지 ${m?m+'분 ':''}${sec}초 · ${S.bpm} BPM · ${(ctx.sampleRate/1000).toFixed(1)}kHz 스테레오. 음소거·솔로 상태와 트랙 볼륨이 그대로 반영돼요.`;
   $('#xname').value=`music-${S.bpm}bpm`;$('#dexp').showModal()};
 $('#xcancel').onclick=()=>$('#dexp').close();
-$('#xok').onclick=()=>{const f=document.querySelector('[name=xf]:checked').value,name=safe($("#xname").value||"music");$('#dexp').close();
+$('#xok').onclick=()=>{const f=document.querySelector('[name=xf]:checked').value,name=safe($("#xname").value||"music");$('#dexp').close();if(f==='proj')return saveProjectFile(name);
   busy(f==='wav'?'WAV로 내보내는 중…':'MP3로 내보내는 중…',async()=>{let b=await renderMix();const pk=peakOf(b);
     if(f==='wav'){dl(wavF(b),name+'.wav');toast(pk>1?`WAV 저장 완료 · 최고 음량이 0dB를 넘었지만 float라 잘리지 않았어요`:'WAV 저장 완료 (무손실)')}
     else{let note='';if(pk>.999){const g=.966/pk;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}note=` · 찢어지지 않게 음량을 ${(20*Math.log10(g)).toFixed(1)}dB 낮췄어요`}
@@ -1758,6 +1759,23 @@ async function save(){if(!booted)return;const j=proj();if(j===lastSaved)return;
     lastSaved=j;const d=new Date();setSaved(`자동 저장됨 · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`)}catch(e){setSaved('자동 저장 실패: 브라우저 저장 공간을 확인해 주세요')}}
 setInterval(save,1500);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 $('#reset').onclick=async()=>{if(!confirm('지금 작업과 샘플을 모두 지우고 새로 시작할까요? 되돌릴 수 없어요.'))return;booted=false;stop();try{await idb('kv','readwrite',st=>st.clear());await idb('audio','readwrite',st=>st.clear())}catch(e){}location.reload()};
+/* ---------- 프로젝트 파일 (.music): 자동 저장과 같은 내용 + 샘플 원본 오디오(32비트 float 그대로, 무손실) ---------- */
+const PMAGIC='MUSICPRJ';
+function packProject(){const P=JSON.parse(proj());P.app='music';P.saved=new Date().toISOString();P.audio={};const blocks=[];let off=0;
+  for(const s of samples.values()){const b=s.src||s.buf,ch=[];for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);ch.push(off);blocks.push(d);off+=d.length*4}P.audio[s.id]={sr:b.sampleRate,len:b.length,ch}}
+  const js=new TextEncoder().encode(JSON.stringify(P)),pad=(4-(js.length%4))%4,head=new Uint8Array(16),dv=new DataView(head.buffer);for(let i=0;i<8;i++)head[i]=PMAGIC.charCodeAt(i);dv.setUint32(8,1,true);dv.setUint32(12,js.length,true);
+  return new Blob([head,js,new Uint8Array(pad),...blocks],{type:'application/octet-stream'})}
+function saveProjectFile(name){busy('프로젝트 저장 중…',async()=>{const b=packProject();dl(b,(name||'music')+'.music');toast(`프로젝트 저장 완료 · ${(b.size/1048576).toFixed(1)}MB · "프로젝트 열기"로 다시 불러와요`)})}
+function unpackProject(ab){const u=new Uint8Array(ab,0,Math.min(16,ab.byteLength));if(ab.byteLength<16||String.fromCharCode(...u.slice(0,8))!==PMAGIC)throw new Error('music 프로젝트 파일이 아니에요');
+  const dv=new DataView(ab),jl=dv.getUint32(12,true),P=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,16,jl))),base=16+jl+((4-(jl%4))%4),aud={};
+  for(const[id,a]of Object.entries(P.audio||{}))aud[id]={sr:a.sr,ch:a.ch.map(o=>new Float32Array(ab.slice(base+o,base+o+a.len*4)))};delete P.audio;return{P,aud}}
+async function openProjectFile(f){let R;try{R=unpackProject(await f.arrayBuffer())}catch(e){return toast(e.message||'프로젝트 파일을 읽지 못했어요')}
+  const n=R.P.samples.length,pn=Object.keys(R.P.pats||{}).length;if(!confirm(`"${f.name}" 프로젝트를 열까요?\n트랙 ${R.P.tracks.length}개 · 패턴 ${pn}개 · 샘플 ${n}개\n\n지금 작업은 이 프로젝트로 바뀌어요. 지금 작업을 남기려면 먼저 취소하고 "프로젝트 저장"을 해 주세요.`))return;
+  await busy('프로젝트 여는 중…',async()=>{booted=false;stop();await idb('kv','readwrite',st=>st.clear());await idb('audio','readwrite',st=>st.clear());
+    for(const m of R.P.samples){const a=R.aud[m.id];if(a)await idb('audio','readwrite',st=>st.put(a,m.id))}await idb('kv','readwrite',st=>st.put(JSON.stringify(R.P),'project'));
+    try{sessionStorage.setItem('music-opened',f.name)}catch(e){}location.reload()})}
+$('#psave').onclick=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');saveProjectFile(`music-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`)};
+$('#pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openProjectFile(f)};
 async function restore(){const j=await idb('kv','readonly',st=>st.get('project'));if(!j)return false;const P=JSON.parse(j);
   for(const m of P.samples){const a=await idb('audio','readonly',st=>st.get(m.id));if(!a||!a.ch.length)continue;const b=ctx.createBuffer(a.ch.length,a.ch[0].length,a.sr);a.ch.forEach((d,i)=>b.copyToChannel(d,i));
     const so={vol:m.vol??undefined,root:m.root??undefined,shot:m.shot??undefined,kit:m.kit||null,chop:m.chop||null,id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.eq=m.eq||null;so.flt=m.flt||null;so.buf=(Math.abs(so.k-1)>1e-6||so.pitch||eqOn(so.eq)||so.flt)?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
@@ -1777,7 +1795,7 @@ async function fresh(){samples.clear();S.tracks=[];S.clips=[];S.pats={};S.kits={
 /* ---------- 시작 ---------- */
 const ro=new ResizeObserver(resize);ro.observe(wrap);
 (async()=>{let ok=false;try{ok=await restore()}catch(e){console.error(e)}
-  if(ok){migrate();renderHeads();resize();renderPats();renderKits();$('#nK').textContent=Object.keys(S.kits).length||'';setSaved('지난 작업을 불러왔어요')}else await fresh();
+  if(ok){migrate();renderHeads();resize();renderPats();renderKits();$('#nK').textContent=Object.keys(S.kits).length||'';setSaved('지난 작업을 불러왔어요');try{const o=sessionStorage.getItem('music-opened');if(o){sessionStorage.removeItem('music-opened');setSaved(`"${o}" 프로젝트를 열었어요`);toast(`"${o}" 프로젝트를 열었어요`)}}catch(e){}}else await fresh();
   migrate();renderPatSel();tUI();if(S.ch.length&&!S.song)openRack();$('#zoom').value=Math.log(S.pps);renderHeads();resize();clock();booted=true;save();try{navigator.storage?.persist?.()}catch(e){}})();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{cssC={};draw();renderLib()});new MutationObserver(()=>{cssC={};draw();renderLib()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 }
