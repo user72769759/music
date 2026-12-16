@@ -131,6 +131,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 #chtext,#chname{width:100%;height:46px;font-size:18px;padding:0 12px;letter-spacing:.03em;border:1px solid var(--line);border-radius:10px;background:var(--btn);color:var(--ink);font-family:inherit}#chname{height:40px;font-size:15px;letter-spacing:0}#chat{height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--btn);color:var(--ink);font:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin:8px 0}.chips span{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;background:var(--lane)}.chips span b{margin-right:6px}.chips span.bad{border-color:var(--acc);color:var(--acc)}
 #dpr .mk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kbo{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.kbo b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:52px;text-align:center}.kbo button{height:30px;min-width:30px;padding:0 8px}
 .barsin{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--btn);overflow:hidden}.barsin button{border:0;border-radius:0;height:34px;min-width:30px;padding:0 8px;background:none}.prsx{width:100%;margin:6px 0 0}.barsin button{font-size:16px}.barsin input{width:54px;height:34px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;text-align:center;font-weight:600;background:none;-moz-appearance:textfield}.barsin input::-webkit-inner-spin-button{display:none}.barsin>span{padding:0 10px 0 6px;color:var(--mute);font-size:13px}
 .rack{inset:64px auto auto 210px;width:min(1040px,calc(100vw - 220px));max-height:62vh;margin:0}
 .wh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;cursor:move;padding:0 40px 10px 0;border-bottom:1px solid var(--line);margin-bottom:8px;position:relative}.wh>b{font-size:16px}.wh #rclose{position:absolute;top:0;right:0}
@@ -439,11 +440,12 @@ dialog{max-height:92dvh;overflow:auto}
     <label class="f">길이 <span class="barsin"><button data-bd="-1" aria-label="한 마디 줄이기">−</button><input id="prbars" type="number" min="1" max="128" step="1" inputmode="numeric" aria-label="패턴 길이(마디)"><button data-bd="1" aria-label="한 마디 늘리기">+</button><span>마디</span></span></label>
     <label class="f">격자 <select id="prsnap"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option><option value="0.125">1/32</option><option value="0">자유</option></select></label>
     <div class="seg" role="group" aria-label="고른 음표"><button id="prcopy" title="복사 (⌘C)">복사</button><button id="prpaste" title="붙여넣기 (⌘V)">붙여넣기</button><button id="prdup" title="바로 뒤에 복제 (⌘D)">복제</button><button id="prdel" title="지우기 (Delete)">지우기</button></div><span id="prselinfo" class="meta"></span>
+    <span class="kbo" title="피아노롤이 열려 있으면 컴퓨터 키보드로 연주돼요. 윗줄 Q W E R T Y U I O P = 도 레 미 파 솔 라 시 도 레 미, 숫자 2 3 5 6 7 9 0 = 검은건반, 아랫줄 Z~M = 한 옥타브 아래, - / = 키로 옥타브 바꾸기">⌨ 키보드 연주 <button id="kbdn" aria-label="옥타브 내리기">−</button><b id="kboct">Q = C4</b><button id="kbup" aria-label="옥타브 올리기">+</button></span>
     <button id="prchord" class="mk">코드 진행</button>
     <button id="prclear">이 채널 음표 지우기</button>
   </div>
   <div class="prw"><canvas id="prcv"></canvas></div><input id="prsx" class="prsx" type="range" min="0" max="0" step="0.25" value="0" aria-label="피아노롤 가로 이동" hidden>
-  <p class="sub">빈 칸을 클릭하면 음표가 생기고, <b>빈 곳을 끌면 상자로 여러 개를 골라요</b>. 고른 음표는 끌어서 옮기고, 복사·붙여넣기하면 바로 뒤에 이어 붙어요(또 붙이면 계속 이어서). 오른쪽 끝을 끌면 길이, 맨 아래 막대는 세기. 더블클릭하면 지워져요. 흐린 음표는 같은 패턴의 다른 채널이에요.</p>
+  <p class="sub">빈 칸을 클릭하면 음표가 생기고, <b>빈 곳을 끌면 상자로 여러 개를 골라요</b>. 고른 음표는 끌어서 옮기고, 복사·붙여넣기하면 바로 뒤에 이어 붙어요(또 붙이면 계속 이어서). 오른쪽 끝을 끌면 길이, 맨 아래 막대는 세기. 더블클릭하면 지워져요. 흐린 음표는 같은 패턴의 다른 채널이에요. <b>컴퓨터 키보드로 연주</b>: 윗줄 Q W E R T Y U I O P = 도 레 미 파 솔 라 시 도 레 미, 숫자 2 3 5 6 7 9 0 = 검은건반, 아랫줄 Z~M = 한 옥타브 아래, − / = 키로 옥타브.</p>
 </dialog>
 <dialog id="drack" class="chop win rack" aria-label="채널 랙">
   <div class="wh"><b>채널 랙</b><select id="rpat" aria-label="편집할 패턴"></select><button id="rpnew" title="새 패턴">+ 새 패턴</button><button id="rpdup" title="이 패턴 복제">복제</button>
@@ -1574,7 +1576,7 @@ function drawPR(){const P=prP(),C=prC();if(!P||!C||!prc.clientWidth)return;barsU
     g3.fillStyle=tc;g3.globalAlpha=.45+.55*(n.v??.8);g3.fillRect(Math.max(KW,x),y,w-Math.max(0,KW-x),RH-2);g3.globalAlpha=1;if(on){g3.strokeStyle=ink;g3.lineWidth=2;g3.strokeRect(x+1,y+1,w-2,RH-4)}if(w>34){g3.fillStyle='#fff';g3.fillText(nName(n.p),Math.max(KW,x)+4,y+RH/2-1)}}
   if(PR.box){const b=PR.box,bx=Math.min(b.x0,b.x1),by=Math.min(b.y0,b.y1);g3.fillStyle=ink;g3.globalAlpha=.08;g3.fillRect(bx,by,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));g3.globalAlpha=.7;g3.strokeStyle=ink;g3.lineWidth=1;g3.setLineDash([4,3]);g3.strokeRect(bx+.5,by+.5,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));g3.setLineDash([]);g3.globalAlpha=1}
   for(let r=0;r<rows;r++){const p=PR.top-r;if(p<LOP)break;const y=r*RH,blk=[1,3,6,8,10].includes(p%12);g3.fillStyle=blk?'#1d1e22':'#fbfaf7';g3.fillRect(0,y,blk?KW*.62:KW,RH);if(!blk){g3.fillStyle='#cfccc5';g3.fillRect(0,y+RH-1,KW,1)}
-    if(p%12===0||(sm&&!C.shot&&p===root)){g3.fillStyle=sm&&p===root&&!C.shot?tc:'#555';g3.textAlign='left';g3.fillText(nName(p),KW-28,y+RH/2)}if(PR.key===p){g3.fillStyle=acc;g3.globalAlpha=.6;g3.fillRect(0,y,KW,RH);g3.globalAlpha=1}}
+    if(p%12===0||(sm&&!C.shot&&p===root)){g3.fillStyle=sm&&p===root&&!C.shot?tc:'#555';g3.textAlign='left';g3.fillText(nName(p),KW-28,y+RH/2)}if(PR.key===p||PKH.has(p)){g3.fillStyle=acc;g3.globalAlpha=.6;g3.fillRect(0,y,KW,RH);g3.globalAlpha=1}}
   g3.restore();g3.fillStyle=css('--panel');g3.fillRect(0,gh,W,VL);g3.fillStyle=ln;g3.fillRect(0,gh,W,1);g3.fillStyle=mu;g3.textAlign='left';g3.fillText('세기',10,gh+VL/2);
   for(const n of P.notes){if(n.ch!==PR.ch)continue;const x=X(n.s);if(x<KW-2||x>W)continue;const hh=(n.v??.8)*(VL-12);g3.fillStyle=PR.sel.has(n.id)?ink:tc;g3.fillRect(Math.round(x),gh+VL-4-hh,Math.max(3,Math.min(8,n.l*PR.pxb-2)),hh);g3.fillRect(Math.round(x)-1,gh+VL-6-hh,Math.max(5,Math.min(10,n.l*PR.pxb)),2)}
   if(PR.ph!=null){const x=X(PR.ph);if(x>=KW&&x<=W){g3.fillStyle=acc;g3.fillRect(Math.round(x)-1,0,2,H)}}g3.fillStyle=ln;g3.fillRect(KW-1,0,1,gh)}
@@ -1616,7 +1618,22 @@ prc.addEventListener('wheel',e=>{if(!PR)return;e.preventDefault();const P=prP();
 let PRCLIP=null;
 function prPaste(L){const P=prP(),max=P.bars*4;if(!L||!L.length)return;const s0=Math.min(...L.map(n=>n.s)),span=Math.max(...L.map(n=>n.s+n.l))-s0,at=PR.pasteAt??(s0+span);if(at>=max)return toast('패턴 끝이라 더 붙일 자리가 없어요. 길이를 늘려 주세요');
   push();const ids=[];for(const n of L){const s=at+n.s-s0;if(s>=max)continue;const m={...n,id:uid(),ch:PR.ch,s,l:Math.min(n.l,max-s)};P.notes.push(m);ids.push(m.id)}PR.sel=new Set(ids);PR.pasteAt=at+span;prChanged();const C=prC();toast(`${C?C.name:''} 채널에 음표 ${ids.length}개 붙여넣음`)}
-function prKey(e){if(!$('#dpr').open||!PR||($('#dpr').classList.contains('back')&&!$('#drack').classList.contains('front'))||e.target.matches('input,textarea')||(e.target.matches('select')&&!(e.ctrlKey||e.metaKey)))return false;const P=prP(),mod=e.ctrlKey||e.metaKey,k=e.key,kl=k.toLowerCase(),selN=()=>myNotes().filter(n=>PR.sel.has(n.id));
+/* 컴퓨터 키보드로 연주: 윗줄 Q(도)~P, 숫자줄이 검은건반 / 아랫줄 Z(한 옥타브 아래 도)~M / - = 옥타브. 한글 입력 상태여도 자판 위치(e.code)로 동작 */
+const PKMAP={KeyQ:0,Digit2:1,KeyW:2,Digit3:3,KeyE:4,KeyR:5,Digit5:6,KeyT:7,Digit6:8,KeyY:9,Digit7:10,KeyU:11,KeyI:12,Digit9:13,KeyO:14,Digit0:15,KeyP:16,
+  KeyZ:-12,KeyS:-11,KeyX:-10,KeyD:-9,KeyC:-8,KeyV:-7,KeyG:-6,KeyB:-5,KeyH:-4,KeyN:-3,KeyJ:-2,KeyM:-1,Comma:0,KeyL:1,Period:2,Semicolon:3,Slash:4};
+let PKO=4;const PKV=new Map(),PKH=new Set();
+function pkUI(){$('#kboct').textContent=`Q = ${nName(PKO*12+12)}`}
+function pkOn(code){const C=prC();if(!C)return;const m=(PKO+1)*12+PKMAP[code];if(m<0||m>127)return;ctx.resume();pkOff(code,true);const g=ctx.createGain();g.connect(master);
+  const out=voice(ctx,g,ctx.currentTime+.003,C.shot?1.5:30,m,.8*C.vol*1.25,C)||[];PKV.set(code,{g,out,m});PKH.add(m);
+  const rows=Math.floor(GH()/RH);if(m>PR.top||m<PR.top-rows+1)PR.top=Math.min(HIP,m+Math.floor(rows/2));drawPR()}
+function pkOff(code,quiet){const v=PKV.get(code);if(!v)return;PKV.delete(code);if(![...PKV.values()].some(x=>x.m===v.m))PKH.delete(v.m);const C=prC(),t=ctx.currentTime;
+  if(!(C&&C.shot)){const rel=C&&C.inst==='synth'&&C.syn?Math.max(.03,(C.syn.r||200)/1000):.15;v.g.gain.setValueAtTime(1,t);v.g.gain.setTargetAtTime(0,t,rel/4);for(const o of v.out)try{o.stop(t+rel*1.6+.05)}catch(e){}}
+  if(!quiet&&PR)drawPR()}
+function pkAllOff(){for(const c of[...PKV.keys()])pkOff(c,true);PKH.clear();if(PR)drawPR()}
+document.addEventListener('keyup',e=>{if(PKV.has(e.code))pkOff(e.code)});addEventListener('blur',pkAllOff);document.addEventListener('visibilitychange',()=>{if(document.hidden)pkAllOff()});
+function prKey(e){if(!$('#dpr').open||!PR||($('#dpr').classList.contains('back')&&!$('#drack').classList.contains('front'))||e.target.matches('input,textarea')||(e.target.matches('select')&&!(e.ctrlKey||e.metaKey)))return false;
+  if(!(e.ctrlKey||e.metaKey||e.altKey)){if(PKMAP[e.code]!=null){e.preventDefault();if(!e.repeat)pkOn(e.code);return true}
+    if(e.code==='Minus'||e.code==='Equal'){e.preventDefault();PKO=Math.max(0,Math.min(7,PKO+(e.code==='Equal'?1:-1)));pkUI();toast(`키보드 연주 옥타브: Q = ${nName(PKO*12+12)}`);return true}}const P=prP(),mod=e.ctrlKey||e.metaKey,k=e.key,kl=k.toLowerCase(),selN=()=>myNotes().filter(n=>PR.sel.has(n.id));
   if(k==='Delete'||k==='Backspace'){if(!PR.sel.size)return false;e.preventDefault();push();P.notes=P.notes.filter(n=>!PR.sel.has(n.id));PR.sel=new Set();prChanged();return true}
   if(mod&&kl==='a'){e.preventDefault();PR.sel=new Set(myNotes().map(n=>n.id));drawPR();return true}
   if(mod&&kl==='c'){if(!PR.sel.size)return false;e.preventDefault();prCopy();return true}
@@ -1626,7 +1643,8 @@ function prKey(e){if(!$('#dpr').open||!PR||($('#dpr').classList.contains('back')
   if((k==='ArrowUp'||k==='ArrowDown')&&PR.sel.size){e.preventDefault();const d=(k==='ArrowUp'?1:-1)*(e.shiftKey?12:1),L=selN();if(L.every(n=>n.p+d>=LOP&&n.p+d<=HIP)){push();L.forEach(n=>n.p+=d);prSound(L[0].p,.25);prChanged()}return true}
   if((k==='ArrowLeft'||k==='ArrowRight')&&PR.sel.size){e.preventDefault();const q=prSnap()||.25,d=k==='ArrowRight'?q:-q,L=selN();if(L.every(n=>n.s+d>=0&&n.s+n.l+d<=P.bars*4+1e-6)){push();L.forEach(n=>n.s+=d);prChanged()}return true}
   if(k==='Escape'&&PR.sel.size){PR.sel=new Set();drawPR();return true}return false}
-$('#prch').onchange=e=>{if(!PR)return;openPR(PR.pid,+e.target.value);e.target.blur()};
+$('#kbdn').onclick=()=>{PKO=Math.max(0,PKO-1);pkUI()};$('#kbup').onclick=()=>{PKO=Math.min(7,PKO+1);pkUI()};$('#dpr').addEventListener('close',pkAllOff);
+$('#prch').onchange=e=>{pkAllOff();if(!PR)return;openPR(PR.pid,+e.target.value);e.target.blur()};
 $('#prinst').onchange=e=>{const c=prC();if(!c)return;push();const v=e.target.value;c.inst=v;if(v==='synth'&&!c.syn)c.syn={...SYD};const sm=instSample(c);if(sm){const r=guessRoot(sm);c.root=r??60;c.shot=r==null&&sm.buf.duration<1.5}prInstUI();drawPR();renderRack();prSound(sm&&!c.shot?c.root:60,.5)};
 $('#prroot').onchange=e=>{const c=prC();if(!c)return;push();c.root=+e.target.value;prInstUI();drawPR();prSound(c.root,.5)};
 $('#prPitch').onclick=()=>{const c=prC();if(!c||!c.shot)return;push();c.shot=false;prInstUI();drawPR()};$('#prShot').onclick=()=>{const c=prC();if(!c||c.shot)return;push();c.shot=true;prInstUI();drawPR()};
