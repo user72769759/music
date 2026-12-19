@@ -805,7 +805,7 @@ let mixN=0;$('#bounce').onclick=()=>busy('믹스 만드는 중…',async()=>{con
 
 /* ---------- 샘플 선반 ---------- */
 function renderLib(){const LS=[...samples.values()].filter(s=>!s.kit);$('#nS').textContent=LS.length||'';const L=$('#cards');if(!LS.length){L.innerHTML='<p class="empty">아직 샘플이 없어요. <b>탭 소리 녹음</b>으로 다른 탭 영상의 소리를 담거나, 오디오·영상 파일을 이 창에 끌어다 놓으세요.</p>';return}
-  L.innerHTML=LS.map(s=>`<div class="card" draggable="true" data-id="${s.id}" title="클릭해서 미리 듣기 · 끌어서 타임라인에 놓기"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}${eqOn(s.eq)?` · EQ ${['low','mid','high'].map((k,i)=>'LMH'[i]+(s.eq[k]<=EQ_MIN?'끔':(s.eq[k]>0?'+':'')+s.eq[k])).join(' ')}`:''}${s.flt?` · 필터 ${fltTxt(s.flt)}`:''}</div><div class="cb"><button data-a="mkpat" class="mk" title="이 소리를 채널 랙의 채널로 넣어요">♪ 채널로</button><button data-a="add">트랙에 추가</button><select class="more" aria-label="더 보기"><option value="">⋯ 편집</option><option value="fit">첫박·BPM 정리</option><option value="ana">BPM 분석</option><option value="pitch">피치</option><option value="eq">EQ 수정</option><option value="flt">필터 스윕</option><option value="stem">스템 분리</option><option value="chop">초퍼</option><option value="rev">역재생본 만들기</option><option value="wav">WAV로 저장</option><option value="mp3">MP3로 저장</option><option value="del">삭제</option></select></div></div>`).join('');
+  L.innerHTML=LS.map(s=>`<div class="card" draggable="true" data-id="${s.id}" title="클릭해서 미리 듣기 · 끌어서 타임라인에 놓기"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}${eqOn(s.eq)?` · EQ ${['low','mid','high'].map((k,i)=>'LMH'[i]+(s.eq[k]<=EQ_MIN?'끔':(s.eq[k]>0?'+':'')+s.eq[k])).join(' ')}`:''}${s.flt?` · 필터 ${fltTxt(s.flt)}`:''}</div><div class="cb"><button data-a="mkpat" class="mk" title="이 소리를 채널 랙의 채널로 넣어요 (스텝으로 찍기)">채널 랙에 넣기</button><button data-a="playpr" title="채널 랙에 넣고 피아노롤을 열어요. 음높이를 바꿔 건반처럼 연주해요">피아노롤로 연주</button><button data-a="add">트랙에 추가</button><select class="more" aria-label="더 보기"><option value="">⋯ 편집</option><option value="fit">첫박·BPM 정리</option><option value="ana">BPM 분석</option><option value="pitch">피치</option><option value="eq">EQ 수정</option><option value="flt">필터 스윕</option><option value="stem">스템 분리</option><option value="chop">초퍼</option><option value="rev">역재생본 만들기</option><option value="wav">WAV로 저장</option><option value="mp3">MP3로 저장</option><option value="del">삭제</option></select></div></div>`).join('');
   const ink=css('--ink');L.querySelectorAll('.card').forEach(el=>{const s=samples.get(+el.dataset.id),c=el.querySelector('canvas'),cg=c.getContext('2d');cg.fillStyle=ink;cg.globalAlpha=.8;wave(cg,s,0,c.width/s.buf.duration,0,c.width,0,4,c.height-8)})}
 /* 카드 클릭 → 미리 듣기 (다시 클릭하면 정지) */
 let lp=null;
@@ -821,6 +821,7 @@ $('#cards').addEventListener('change',e=>{const m=e.target.closest('select.more'
 $('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;cardAct(samples.get(+b.closest('.card').dataset.id),b.dataset.a)});
 function cardAct(s,a){if(!s)return;libAuto(a);
   if(a==='mkpat')makePatFromSample(s);
+  if(a==='playpr')playSampleInPR(s);
   if(a==='add')addClip(s.id,S.cur,S.ph);
   if(a==='fit')openFit(s);
   if(a==='ana')openAna(s);
@@ -1547,13 +1548,17 @@ async function makeBasicKit(){const sr=ctx.sampleRate,mk=async(len,fn)=>{const o
   const K={id:uid(),name:'기본 키트',pads:[]};for(const[cat,nm,len,fn]of defs){const s=addSample(nm,await mk(len,fn),0);s.kit=K.id;K.pads.push({sid:s.id,cat})}S.kits[K.id]=K;renderLib();renderKits();$('#nK').textContent=Object.keys(S.kits).length;return K}
 
 /* ================= 선반: 샘플 / 패턴 / 키트 ================= */
-let shelf='s';const HINT={s:'카드 클릭: 미리 듣기 · 끌어서 플레이리스트에 놓으면 오디오 클립, 채널 랙에 놓으면 채널이 돼요. ♪ 채널로를 누르면 그 소리로 바로 찍을 수 있어요.',p:'패턴 클릭: 한 번 듣기 · 끌어서 플레이리스트에 놓기. 같은 패턴을 여러 번 놓으면 하나만 고쳐도 모두 바뀌어요.',k:'키트 소리는 클릭하면 들리고, ♪ 채널 랙에 모두 추가를 누르면 한 줄씩 채널이 돼요.'};
+let shelf='s';const HINT={s:'카드 클릭: 미리 듣기 · 끌어서 플레이리스트에 놓으면 오디오 클립, 채널 랙에 놓으면 채널이 돼요. "피아노롤로 연주"를 누르면 그 샘플을 건반처럼 음높이를 바꿔 찍고 연주할 수 있어요.',p:'패턴 클릭: 한 번 듣기 · 끌어서 플레이리스트에 놓기. 같은 패턴을 여러 번 놓으면 하나만 고쳐도 모두 바뀌어요.',k:'키트 소리는 클릭하면 들리고, ♪ 채널 랙에 모두 추가를 누르면 한 줄씩 채널이 돼요.'};
 function setShelf(k){shelf=k;for(const[t,id]of[['s','#tabS'],['p','#tabP'],['k','#tabK']])$(id).setAttribute('aria-pressed',k===t);$('#cards').hidden=k!=='s';$('#pcards').hidden=k!=='p';$('#kcards').hidden=k!=='k';
   $('#bounce').hidden=k!=='s';$('#rec').hidden=k!=='s';$('#filelbl').hidden=k!=='s';$('#fxmake').hidden=k!=='s';$('#newpat2').hidden=k!=='p';$('#kitload').hidden=k!=='k';$('#kitload2').hidden=k!=='k';$('#libhint').textContent=HINT[k];if(k==='p')renderPats();if(k==='k')renderKits()}
 $('#tabS').onclick=()=>setShelf('s');$('#tabP').onclick=()=>setShelf('p');$('#tabK').onclick=()=>setShelf('k');$('#newpat2').onclick=newPatternUI;
 /* 샘플 카드 ♪ 버튼: 채널 랙에 채널로 → 음 있는 소리면 피아노롤까지 */
 function makePatFromSample(s){push();const c=chanForSample(s,true);if(!curPat())newPat();renderPatSel();renderPats();openRack();if(!c.shot)openPR(S.curPat,c.id);chHit(c);
   toast(c.shot?`"${s.name}" 채널을 추가했어요. 스텝을 눌러 찍어 보세요`:`"${s.name}" 채널 추가${c.root!==60?` · 원래 음높이 ${nName(c.root)}`:''}. 피아노롤에 찍어 보세요`)}
+/* 샘플을 건반 악기처럼: 채널 랙에 (있으면 그 채널) 넣고, 음높이가 바뀌게 해서 피아노롤을 엶 */
+function playSampleInPR(s){push();let c=S.ch.find(c=>c.inst==='s:'+s.id);if(!c)c=chanForSample(s,true);if(c.shot){c.shot=false;if(c.root==null)c.root=60}
+  if(!curPat())newPat();renderPatSel();renderPats();renderRack();openPR(S.curPat,c.id);front($('#dpr'));prSound(c.root??60,.5);
+  toast(`"${s.name}"을 피아노롤로 열었어요 · ${nName(c.root??60)}가 원래 음 · 클릭해서 찍거나 키보드 Q~P로 연주해요`)}
 let pdT=null;const patsDirty=()=>{clearTimeout(pdT);pdT=setTimeout(()=>{renderPats();renderPatSel()},120)};
 function renderPats(){const ps=Object.values(S.pats);$('#nP').textContent=ps.length||'';const L=$('#pcards');if(L.hidden)return;
   if(!ps.length){L.innerHTML='<p class="empty">아직 패턴이 없어요. <b>+ 빈 패턴</b>을 누르거나 채널 랙에서 스텝을 찍으면 시작돼요.</p>';return}
