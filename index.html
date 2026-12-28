@@ -563,12 +563,14 @@ function onsets(b){const sr=b.sampleRate,hop=256,C=b.numberOfChannels,ch=[...Arr
   const mono=i=>{let v=0;for(const d of ch)v+=d[i];return v},e=new Float32Array(nF);let emax=-99;
   for(let f=0;f<nF;f++){let s=0;for(let i=f*hop;i<(f+1)*hop;i++){const v=mono(i);s+=v*v}e[f]=Math.log(1e-9+s/hop);if(e[f]>emax)emax=e[f]}
   const o=new Float32Array(nF);for(let f=2;f<nF;f++)o[f]=Math.max(0,e[f]-Math.min(e[f-1],e[f-2]));
+  /* 맨 앞에서 바로 소리가 시작되면(이미 첫박에 맞춰 자른 샘플) 그것도 박으로 인정: 앞을 무음으로 보고 계산, 다른 박보다 세지 않게 */
+  {let top=0;for(let f=2;f<nF;f++)top=Math.max(top,o[f]);const sil=Math.log(1e-9);o[0]=Math.min(top,Math.max(0,e[0]-sil));o[1]=Math.min(top,Math.max(0,e[1]-Math.max(sil,Math.min(e[0],sil))));if(o[1]>o[0]*.5)o[1]=0}
   const ps=new Float64Array(nF+1);for(let f=0;f<nF;f++)ps[f+1]=ps[f]+o[f];
   const W=Math.round(.5*sr/hop),gap=Math.round(.06*sr/hop),res=[];
-  for(let f=2;f<nF-1;f++){if(o[f]<o[f-1]||o[f]<o[f+1]||e[f]<emax-7)continue;const a=Math.max(0,f-W),z=Math.min(nF,f+W);if(o[f]<(ps[z]-ps[a])/(z-a)*1.6+.35)continue;
+  for(let f=0;f<nF-1;f++){if(o[f]<(f>0?o[f-1]:0)||o[f]<o[f+1]||e[f]<emax-7)continue;const a=Math.max(0,f-W),z=Math.min(nF,f+W);if(o[f]<(ps[z]-ps[a])/(z-a)*1.6+.35)continue;
     const L=res[res.length-1];if(L&&f-L.f<gap){if(o[f]>L.s){L.f=f;L.s=o[f]}continue}res.push({f,s:o[f]})}
   return res.map(r=>{const i0=(r.f-1)*hop,a=Math.max(0,i0-Math.round(sr*.012)),z=Math.min(b.length,i0+Math.round(sr*.02));let pk=0;for(let i=a;i<z;i++)pk=Math.max(pk,Math.abs(mono(i)));
-    let k=a;while(k<z&&Math.abs(mono(k))<pk*.2)k++;const lim=k-Math.round(sr*.002);while(k>Math.max(a,lim)&&Math.sign(mono(k-1))===Math.sign(mono(k)))k--;return{t:k/sr,s:r.s}})}
+    let fl=0;for(let i=Math.max(0,a-Math.round(sr*.012));i<a;i++)fl=Math.max(fl,Math.abs(mono(i)));/* 배경 소리(패드 등) 위로 올라오는 지점을 박 시작으로 */let k=a;const th=fl+(pk-fl)*.2;while(k<z&&Math.abs(mono(k))<th)k++;const lim=k-Math.round(sr*.002);while(k>Math.max(a,lim)&&Math.sign(mono(k-1))===Math.sign(mono(k)))k--;return{t:k/sr,s:r.s}})}
 function reverseBuf(b){const nb=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const z=b.getChannelData(c).slice();z.reverse();nb.copyToChannel(z,c)}return nb}
 function sliceBuf(b,t,t2){const sr=b.sampleRate,s=Math.round(t*sr),e=t2==null?b.length:Math.min(b.length,Math.round(t2*sr)),n=Math.max(1,e-s),nb=ctx.createBuffer(b.numberOfChannels,n,sr);
   for(let c=0;c<b.numberOfChannels;c++){const z=b.getChannelData(c).slice(s,s+n);for(let i=0;i<32&&i<z.length;i++){z[i]*=i/32;if(t2!=null)z[z.length-1-i]*=i/32}nb.copyToChannel(z,c)}return nb}
@@ -606,7 +608,17 @@ function eq3(b,e){const sr=b.sampleRate,C=b.numberOfChannels,n=b.length,out=ctx.
     for(let i=0;i<n;i++)z[i]=(lo1[i]+lo2[i])*gl+mid[i]*gm+hi[i]*gh}return out}
 
 /* 음정 유지 타임 스트레치 (WSOLA). f = 새 길이 / 원래 길이 */
-function stretch(b,f){const sr=b.sampleRate,N=sr>60000?4096:2048,H=N/2,TOL=N/4,len=b.length,out=Math.ceil(len*f),C=b.numberOfChannels,D=8;
+/* 템포 늘이기: 박(타격음)마다 나눠서 각 박을 정확한 새 자리에 놓고, 박 사이만 WSOLA로 늘림 → 드럼이 밀리거나 당겨지지 않음 */
+function stretch(b,f){const sr=b.sampleRate,dur=b.length/sr;if(Math.abs(f-1)<1e-6)return b;let on=[];try{on=onsets(b)}catch(e){}
+  if(on.length<2||dur<.4)return wsola(b,f);const top=on.reduce((m,o)=>Math.max(m,o.s),0),bd=[0];for(const o of on){if(o.s<top*.18||o.t<.03||o.t>dur-.03)continue;if(o.t-bd[bd.length-1]>=.06)bd.push(o.t)}bd.push(dur);
+  if(bd.length<3)return wsola(b,f);const C=b.numberOfChannels,outN=Math.max(1,Math.round(b.length*f)),out=[...Array(C)].map(()=>new Float32Array(outN));
+  /* 박 바로 앞 짧은 구간(최대 50ms)에서 앞 조각과 겹쳐 부드럽게 이어 붙임 → 이음새가 안 튐 */
+  for(let i=0;i<bd.length-1;i++){const t0=bd[i],t1=bd[i+1],pre=i===0?0:Math.min(.004,(t0-bd[i-1])*.4),P=Math.round(pre*f*sr),a=i===0?0:t0-pre,z=t1,y=wsola(padTail(sliceBuf(b,a,z),sr>60000?8192:4096),f),O=Math.round(t0*f*sr),st=i===0?0:O-P,end=i===bd.length-2?outN:Math.round(t1*f*sr),pp=i===0?0:P;
+    for(let c=0;c<C;c++){const ys=y.getChannelData(Math.min(c,y.numberOfChannels-1)),z2=out[c];for(let j=0;st+j<end;j++){const k=st+j;if(k<0||k>=outN)continue;const v=j<ys.length?ys[j]:0;z2[k]=j<pp?z2[k]*(1-j/pp)+v*(j/pp):v}}}
+  const nb=ctx.createBuffer(C,outN,sr);for(let c=0;c<C;c++)nb.copyToChannel(out[c],c);return nb}
+/* 조각 끝에 뒤집은 꼬리를 덧대서 WSOLA 마지막 창이 잘리지 않게(덧댄 부분은 나중에 버림) */
+function padTail(b,n){const L=b.length;n=Math.min(n,L-1);if(n<16)return b;const C=b.numberOfChannels,nb=ctx.createBuffer(C,L+n,b.sampleRate);for(let c=0;c<C;c++){const x=b.getChannelData(c),y=nb.getChannelData(c);y.set(x);for(let i=0;i<n;i++)y[L+i]=x[L-2-i]}return nb}
+function wsola(b,f){const sr=b.sampleRate,N=sr>60000?4096:2048,H=N/2,TOL=N/4,len=b.length,out=Math.ceil(len*f),C=b.numberOfChannels,D=8;
   const ins=[],outs=[];for(let i=0;i<C;i++){ins.push(b.getChannelData(i));outs.push(new Float32Array(out+N))}
   const M=new Float32Array(len);for(const d of ins)for(let i=0;i<len;i++)M[i]+=d[i];
   const m=new Float32Array(Math.ceil(len/D));for(let j=0;j<m.length;j++){let v=0;for(let k=0;k<D;k++)v+=M[j*D+k]||0;m[j]=v}
@@ -616,7 +628,8 @@ function stretch(b,f){const sr=b.sampleRate,N=sr>60000?4096:2048,H=N/2,TOL=N/4,l
     if(k>0){const tgt=prev+H,tg=Math.floor(tgt/D);
       if(tgt+H<len&&tg+L<m.length){let best=-Infinity,bd=nom;
         for(let dd=-R;dd<=R;dd++){const st=Math.floor(nom/D)+dd;if(st<0||st+L>=m.length)continue;let s=0,en=1e-9;for(let j=0;j<L;j++){const v=m[st+j];s+=v*m[tg+j];en+=v*v}s/=Math.sqrt(en);if(s>best){best=s;bd=st*D}}
-        let b2=-Infinity,bp=bd;for(let d=-D;d<=D;d++){const st=bd+d;if(st<0||st+H>=len)continue;let s=0;for(let j=0;j<H;j+=2)s+=M[st+j]*M[tgt+j];if(s>b2){b2=s;bp=st}}pos=bp}}
+        let b2=-Infinity,bp=bd;for(let d=-D;d<=D;d++){const st=bd+d;if(st<0||st+H>=len)continue;let s=0;for(let j=0;j<H;j+=2)s+=M[st+j]*M[tgt+j];if(s>b2){b2=s;bp=st}}pos=bp}
+      else pos=Math.min(len-1,tgt)/* 끝부분: 맞춰 볼 소리가 모자라면 앞 조각을 그대로 이어서(이음새 튐 방지) */}
     const o=k*H;for(let c=0;c<C;c++){const a=ins[c],z=outs[c];for(let i=0;i<N;i++){const idx=pos+i;if(idx>=len)break;z[o+i]+=a[idx]*(k===0&&i<H?1:w[i])}}
     prev=pos}
   const nb=ctx.createBuffer(C,out,sr);for(let c=0;c<C;c++)nb.copyToChannel(outs[c].subarray(0,out),c);return nb}
@@ -859,7 +872,7 @@ const fc=$('#fcv'),fg=fc.getContext('2d');
 const fDur=()=>F.w.buf.duration,clampV=v=>Math.max(0,Math.min(fDur()-F.span,v));
 const firstHit=on=>{const top=on.reduce((m,o)=>Math.max(m,o.s),0),fo=on.find(o=>o.s>=top*.35);return fo?fo.t:0};
 function openFit(s){const on=onsets(s.buf);
-  $('#fcrop').checked=true;F={s,w:s,rev:false,on,mk:firstHit(on),end:s.buf.duration,v0:0,span:4,grab:null};$('#frev').classList.remove('on');$('#frev').setAttribute('aria-pressed','false');
+  $('#fcrop').checked=true;F={s,w:s,rev:false,on,mk:s.first!=null&&s.first>=0&&s.first<s.buf.duration?s.first:firstHit(on),end:s.buf.duration,v0:0,span:4,grab:null};$('#frev').classList.remove('on');$('#frev').setAttribute('aria-pressed','false');
   $('#fname').textContent=s.name;$('#fsrc').value=s.bpm||detectBpm(s.buf,F.mk)||'';$('#fdst').value=S.bpm;
   const bt=60/(+$('#fsrc').value||120);F.span=Math.min(s.buf.duration,Math.max(1.5,bt*8+.4));F.v0=clampV(F.mk-.2);
   $('#dfit').showModal();setMode();requestAnimationFrame(()=>{drawF();fitInfo()})}
@@ -908,7 +921,7 @@ $('#fcancel').onclick=()=>$('#dfit').close();
 $('#dfit').addEventListener('close',fStop);
 new ResizeObserver(()=>drawF()).observe(fc);
 $('#fok').onclick=()=>{const a=+$('#fsrc').value,b=+$('#fdst').value;if(!(a>0&&b>0))return fitInfo();
-  const s=F.s,f=a/b,mode=document.querySelector('[name=fm]:checked').value,crop=$('#fcrop').checked,place=$('#fplace').checked,mk=F.mk,end=F.end,full=end>=fDur()-1e-4;const rev=F.rev;if(!rev){s.bpm=a;s.first=mk}$('#dfit').close();
+  const s=F.s,f=a/b,mode=document.querySelector('[name=fm]:checked').value,crop=$('#fcrop').checked,place=$('#fplace').checked,mk=F.mk,end=F.end,full=end>=fDur()-1e-4;const rev=F.rev;/* 원본 샘플은 건드리지 않음(BPM·첫박 그대로): 정리 결과는 새 샘플에만 */$('#dfit').close();
   busy(Math.abs(f-1)>1e-4&&mode==='ts'?'음정을 지키며 템포 맞추는 중…':'정리하는 중…',()=>{
     /* 항상 손대지 않은 원본(src)에서 출발: 자르기·뒤집기는 무손실로 원본에 적용하고, 늘이기는 누적 배율 K로 딱 한 번만 */
     const k0=s.k||1,K=k0*f;let base=rev?reverseBuf(s.src):s.src;if(crop&&(mk>0||!full))base=sliceBuf(base,mk/k0,full?null:end/k0);
