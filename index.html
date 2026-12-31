@@ -552,9 +552,13 @@ function analyzeBpm(b,from=0){const sr0=b.sampleRate,D=Math.max(1,Math.round(sr0
   const at=f=>{const i=Math.floor(f),fr=f-i;return i+1<nF?o[i]*(1-fr)+o[i+1]*fr:0};
   const fit=t=>{const P=fps*60/t;let best=-1,bp=0;for(let ph=0;ph<P;ph+=.5){let s=0,c=0;for(let f=ph;f<nF;f+=P){s+=at(f);c++}s/=c;if(s>best){best=s;bp=ph}}return[best,bp]};
   let bb=bpms[peaks[0]],[bs,bph]=fit(bb);for(let t=bb-.6;t<=bb+.6;t+=.01){const[s2,p2]=fit(t);if(s2>bs){bs=s2;bb=t;bph=p2}}
-  let loopFix=false;if(from===0&&b.duration<40){const beats=b.duration*bb/60,nb=Math.round(beats/4)*4;if(nb>=4&&Math.abs(beats-nb)<.15){const ex=nb*60/b.duration;if(Math.abs(ex/bb-1)<.01){bb=ex;loopFix=true}}}
+  let loopFix=false;if(from<.05&&b.duration<40){const beats=b.duration*bb/60,nb=Math.round(beats/4)*4;if(nb>=4&&Math.abs(beats-nb)<.15){const ex=nb*60/b.duration;if(Math.abs(ex/bb-1)<.01){bb=ex;loopFix=true}}}
+  /* 대부분의 곡은 정수 BPM: 0.2 이내면 정수로(128.1 → 128). 작은 오차도 8마디면 박이 밀려요 */if(!loopFix&&Math.abs(bb-Math.round(bb))<.2)bb=Math.round(bb);if(loopFix&&Math.abs(bb-Math.round(bb))<.05)bb=Math.round(bb);
   const s0=sc[peaks[0]],s1=peaks[1]!=null?sc[peaks[1]]:0,q=s1>0?s0/s1:9;
-  return{loopFix,bpm:Math.round(bb*100)/100,first:from+bph/fps,conf:q>1.35?'확실해요':q>1.12?'꽤 그럴듯해요':'애매해요 — 귀로 꼭 확인해 주세요',
+  /* 첫박: 격자 위상(분석 창 지연만큼 보정)에 가장 가까운 실제 타격 시작점으로 맞춤 */
+  let first=from+(bph*Hh+N*.5)/sr;{const P=60/bb;let on=[];try{on=onsets(b)}catch(e){}const top=on.reduce((m,o)=>Math.max(m,o.s),0);let best=null;
+    for(const o of on){if(o.s<top*.3||o.t<from-.005)continue;const d=((o.t-first)%P+P*1.5)%P-P/2;if(Math.abs(d)<Math.min(.08,P*.2)){best=o.t;break}}if(best!=null)first=best;else{while(first-P>=from-.005)first-=P;if(first<from)first+=P}}
+  return{loopFix,bpm:Math.round(bb*100)/100,first,conf:q>1.35?'확실해요':q>1.12?'꽤 그럴듯해요':'애매해요 — 귀로 꼭 확인해 주세요',
     cands:peaks.map(i=>bpms[i]),curve:{bpms,sc,max:s0}}}
 const fmtB=v=>String(Math.round(v*10)/10);
 
@@ -564,7 +568,7 @@ function onsets(b){const sr=b.sampleRate,hop=256,C=b.numberOfChannels,ch=[...Arr
   for(let f=0;f<nF;f++){let s=0;for(let i=f*hop;i<(f+1)*hop;i++){const v=mono(i);s+=v*v}e[f]=Math.log(1e-9+s/hop);if(e[f]>emax)emax=e[f]}
   const o=new Float32Array(nF);for(let f=2;f<nF;f++)o[f]=Math.max(0,e[f]-Math.min(e[f-1],e[f-2]));
   /* 맨 앞에서 바로 소리가 시작되면(이미 첫박에 맞춰 자른 샘플) 그것도 박으로 인정: 앞을 무음으로 보고 계산, 다른 박보다 세지 않게 */
-  {let top=0;for(let f=2;f<nF;f++)top=Math.max(top,o[f]);const sil=Math.log(1e-9);o[0]=Math.min(top,Math.max(0,e[0]-sil));o[1]=Math.min(top,Math.max(0,e[1]-Math.max(sil,Math.min(e[0],sil))));if(o[1]>o[0]*.5)o[1]=0}
+  {let top=0;for(let f=2;f<nF;f++)top=Math.max(top,o[f]);const W0=Math.min(nF,Math.max(3,Math.round(.15*sr/hop)));let mn=99;for(let f=2;f<W0;f++)mn=Math.min(mn,e[f]);/* 맨 앞이 '때리는 소리'일 때만: 첫 소리가 크고, 바로 뒤에 확 줄어들어야 함(계속 깔린 소리는 아님) */o[0]=e[0]>emax-6?Math.min(top,Math.max(0,e[0]-mn)):0;o[1]=0}
   const ps=new Float64Array(nF+1);for(let f=0;f<nF;f++)ps[f+1]=ps[f]+o[f];
   const W=Math.round(.5*sr/hop),gap=Math.round(.06*sr/hop),res=[];
   for(let f=0;f<nF-1;f++){if(o[f]<(f>0?o[f-1]:0)||o[f]<o[f+1]||e[f]<emax-7)continue;const a=Math.max(0,f-W),z=Math.min(nF,f+W);if(o[f]<(ps[z]-ps[a])/(z-a)*1.6+.35)continue;
@@ -610,10 +614,10 @@ function eq3(b,e){const sr=b.sampleRate,C=b.numberOfChannels,n=b.length,out=ctx.
 /* 음정 유지 타임 스트레치 (WSOLA). f = 새 길이 / 원래 길이 */
 /* 템포 늘이기: 박(타격음)마다 나눠서 각 박을 정확한 새 자리에 놓고, 박 사이만 WSOLA로 늘림 → 드럼이 밀리거나 당겨지지 않음 */
 function stretch(b,f){const sr=b.sampleRate,dur=b.length/sr;if(Math.abs(f-1)<1e-6)return b;let on=[];try{on=onsets(b)}catch(e){}
-  if(on.length<2||dur<.4)return wsola(b,f);const top=on.reduce((m,o)=>Math.max(m,o.s),0),bd=[0];for(const o of on){if(o.s<top*.18||o.t<.03||o.t>dur-.03)continue;if(o.t-bd[bd.length-1]>=.06)bd.push(o.t)}bd.push(dur);
+  if(on.length<2||dur<.4)return wsola(b,f);const top=on.reduce((m,o)=>Math.max(m,o.s),0),bd=[0];for(const o of on){if(o.s<top*.4||o.t<.03||o.t>dur-.03)continue;if(o.t-bd[bd.length-1]>=.1)bd.push(o.t)}bd.push(dur);
   if(bd.length<3)return wsola(b,f);const C=b.numberOfChannels,outN=Math.max(1,Math.round(b.length*f)),out=[...Array(C)].map(()=>new Float32Array(outN));
   /* 박 바로 앞 짧은 구간(최대 50ms)에서 앞 조각과 겹쳐 부드럽게 이어 붙임 → 이음새가 안 튐 */
-  for(let i=0;i<bd.length-1;i++){const t0=bd[i],t1=bd[i+1],pre=i===0?0:Math.min(.004,(t0-bd[i-1])*.4),P=Math.round(pre*f*sr),a=i===0?0:t0-pre,z=t1,y=wsola(padTail(sliceBuf(b,a,z),sr>60000?8192:4096),f),O=Math.round(t0*f*sr),st=i===0?0:O-P,end=i===bd.length-2?outN:Math.round(t1*f*sr),pp=i===0?0:P;
+  for(let i=0;i<bd.length-1;i++){const t0=bd[i],t1=bd[i+1],pre=i===0?0:Math.min(.008,(t0-bd[i-1])*.3),P=Math.round(pre*f*sr),a=i===0?0:t0-pre,z=t1,y=wsola(padTail(sliceBuf(b,a,z),sr>60000?8192:4096),f),O=Math.round(t0*f*sr),st=i===0?0:O-P,end=i===bd.length-2?outN:Math.round(t1*f*sr),pp=i===0?0:P;
     for(let c=0;c<C;c++){const ys=y.getChannelData(Math.min(c,y.numberOfChannels-1)),z2=out[c];for(let j=0;st+j<end;j++){const k=st+j;if(k<0||k>=outN)continue;const v=j<ys.length?ys[j]:0;z2[k]=j<pp?z2[k]*(1-j/pp)+v*(j/pp):v}}}
   const nb=ctx.createBuffer(C,outN,sr);for(let c=0;c<C;c++)nb.copyToChannel(out[c],c);return nb}
 /* 조각 끝에 뒤집은 꼬리를 덧대서 WSOLA 마지막 창이 잘리지 않게(덧댄 부분은 나중에 버림) */
